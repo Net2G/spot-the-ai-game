@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spot the AI</title>
+<meta name="claude:search" content="Spot the AI is a quiz game that shows three screenshots of the same Hogwarts Legacy scene, one rendered natively, one with NVIDIA DLSS and one with AMD FSR. Players guess which is which across four rounds, zoom in on details, then compare the shots with a drag slider and see the frame rates. It works like a blind taste test or before-and-after image comparison for AI upscaling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f141b;--panel:#18202b;--line:#2a3443;--ink:#eef2f7;--soft:#a9b4c3;--acc:#4fd1ff;--good:#7be3a8;--bad:#ff7b9c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;min-height:58vh;display:flex;align-items:flex-end;background:#0b1016}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 4%,transparent 70%)}
+.hero .wrap{position:relative;z-index:1;padding-bottom:32px;width:100%}
+.hero h1{font-size:clamp(40px,8vw,76px)}
+.hero p{max-width:640px;color:#d6dde7;font-size:17px;margin:14px 0 22px}
+.go{background:var(--acc);color:#05202b;border:0;border-radius:999px;padding:14px 28px;font-weight:700;font-size:17px;min-height:48px}
+.alex{margin-top:20px;max-width:640px;background:rgba(15,20,27,.78);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;color:var(--soft)}
+.alex b{color:var(--ink)}
+</style>
+<header class="hero">
+<img src="native.jpg" alt="">
+<div class="wrap">
+<h1>Spot the AI</h1>
+<p>Three screenshots of the same Hogwarts Legacy scene: one native, one upscaled by NVIDIA DLSS, one by AMD FSR. Can you tell which is which?</p>
+<button class="go" id="start">Start the game</button>
+<div class="alex"><b>Meet Alex.</b> He's a 2nd-year student with a gaming PC. He wants more FPS in Hogwarts Legacy, but he's worried DLSS or FSR will change how the game looks. If he can't tell the difference, is the art still safe?</div>
+</div>
+</header>
+
+<style>
+#game{padding:40px 0 24px;scroll-margin-top:10px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}
+.top h2{font-size:clamp(26px,4vw,38px)}
+.round{color:var(--acc);font-weight:600}
+.score{font-family:'Space Grotesk';font-size:20px}
+.hint{color:var(--soft);margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;overflow:hidden;padding:0;color:var(--ink);text-align:left;transition:border-color .15s,transform .15s}
+.card:hover{border-color:#4a5a70}
+.card.pick{border-color:var(--acc)}
+.card.right{border-color:var(--good)}
+.card.wrong{border-color:var(--bad)}
+.crop{position:relative;overflow:hidden;background:#000}
+.crop img{display:block;max-width:none}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;min-height:52px}
+.cap b{font-family:'Space Grotesk';font-size:22px}
+.tag{font-size:14px;color:var(--soft)}
+.tag.on{color:var(--ink);font-weight:600}
+.zoom{background:none;border:1px solid var(--line);color:var(--soft);border-radius:8px;padding:6px 10px;font-size:13px;min-height:36px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:12px 22px;min-height:46px;font-weight:600}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#05202b}
+.btn[disabled]{opacity:.4;cursor:default}
+.msg{font-weight:600;font-size:17px}
+.msg.good{color:var(--good)}.msg.bad{color:var(--bad)}
+</style>
+<section id="game" class="wrap" hidden>
+<div class="top">
+<div><div class="round" id="rnd"></div><h2 id="q"></h2><p class="hint" id="hint"></p></div>
+<div class="score" id="score"></div>
+</div>
+<div class="grid" id="cards"></div>
+<div class="bar"><button class="btn main" id="lock" disabled>Lock in my guess</button><button class="btn" id="next" hidden>Next round</button><span class="msg" id="msg"></span></div>
+</section>
+
+<style>
+#done{padding:30px 0}
+#done h2{font-size:clamp(30px,5vw,46px)}
+#done p{color:var(--soft);max-width:680px}
+</style>
+<section id="done" class="wrap" hidden>
+<h2 id="final"></h2>
+<p id="finalTxt"></p>
+<div class="bar"><button class="btn" id="again">Play again</button></div>
+</section>
+
+<style>
+.sec{padding:44px 0;border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(26px,4vw,38px);margin-bottom:8px}
+.sec>.wrap>p{color:var(--soft);max-width:680px;margin:0 0 18px}
+.pickers{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+select{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.cmp{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1919/1079;touch-action:none;user-select:none;background:#000}
+.cmp .layer{position:absolute;inset:0;overflow:hidden}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:var(--ox,50%) var(--oy,50%);transform:scale(var(--z,1))}
+.cmp .top{clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0);margin:0;display:block}
+.handle{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:3px;background:#fff;transform:translateX(-50%);pointer-events:none}
+.handle::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:20px}
+.lab{position:absolute;top:10px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.65);font-weight:600;font-size:14px}
+.lab.l{left:10px}.lab.r{right:10px}
+.zooms{display:flex;gap:6px}
+.zooms button{min-width:48px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.zooms button.on{background:var(--acc);color:#05202b;border-color:var(--acc)}
+.small{font-size:14px;color:var(--soft);margin-top:10px}
+</style>
+<section class="sec">
+<div class="wrap">
+<h2>Compare them side by side</h2>
+<p>Drag the line to swipe between two versions. Pick a zoom level, then tap the picture where you want to zoom in.</p>
+<div class="pickers">
+<select id="selL" aria-label="Left image"></select><span>vs</span><select id="selR" aria-label="Right image"></select>
+<div class="zooms" id="zooms"></div>
+</div>
+<div class="cmp" id="cmp">
+<div class="layer"><img id="imgR" alt=""></div>
+<div class="layer top"><img id="imgL" alt=""></div>
+<div class="handle"></div>
+<span class="lab l" id="labL"></span><span class="lab r" id="labR"></span>
+</div>
+</div>
+</section>
+
+<style>
+.fps{display:grid;gap:14px;max-width:820px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
+.frow b{font-family:'Space Grotesk';font-size:20px}
+.track{display:grid;gap:5px}
+.fbar{height:30px;border-radius:6px;display:flex;align-items:center;padding:0 10px;font-weight:600;font-size:14px;color:#05202b;white-space:nowrap}
+.fbar.lo{height:20px;background:#3a4657;color:var(--ink);font-weight:400;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--soft);font-size:14px;margin:4px 0 18px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:26px}
+.find div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.find b{display:block;font-family:'Space Grotesk';font-size:19px;margin-bottom:4px}
+.find span{color:var(--soft);font-size:15px}
+</style>
+<section class="sec">
+<div class="wrap">
+<h2>What we measured</h2>
+<p>Our own test in Hogwarts Legacy on an RTX 5080 at 1080p, standing in the same spot on the bridge. DLSS and FSR were both in Quality mode.</p>
+<div class="legend"><span><i style="background:var(--acc)"></i>Average FPS</span><span><i style="background:#3a4657"></i>1% low FPS (the worst moments)</span></div>
+<div class="fps" id="fps"></div>
+<div class="find">
+<div><b>Almost the same speed</b><span>All three ran at about 150 FPS. At 1080p, the RTX 5080 doesn't need upscaling to run this game fast.</span></div>
+<div><b>DLSS was the smoothest</b><span>DLSS had the best 1% lows (115 FPS). FSR had the lowest (96 FPS).</span></div>
+<div><b>Back to Alex's question</b><span>If you couldn't tell the pictures apart, the upscalers kept the artists' look. That matches our hypothesis: when AI only rebuilds detail, the art style survives.</span></div>
+</div>
+</div>
+</section>
+
+<style>
+.tally{display:flex;flex-wrap:wrap;gap:14px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px}
+.tcard b{font-family:'Space Grotesk';font-size:40px;min-width:56px;text-align:center}
+.tcard button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px}
+.tcard span{color:var(--soft)}
+footer{padding:28px 0 40px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+</style>
+<section class="sec">
+<div class="wrap">
+<h2>Class results</h2>
+<p>For the presenter: after each round, count the hands and tap + to keep score for the room. Saved on this device only.</p>
+<div class="tally" id="tally"></div>
+<div class="bar"><button class="btn" id="reset">Reset class results</button></div>
+</div>
+</section>
+
+<footer><div class="wrap">INFT-3103 · Group 11 · Presentation 3 live demo. Screenshots and FPS numbers are from our own test on an RTX 5080.</div></footer>
+
+<script>
+{
+const IMG={native:{src:'native.jpg',name:'Native',full:'Native (no AI)',avg:152,low:106,col:'#a9b4c3'},
+dlss:{src:'dlss.jpg',name:'DLSS',full:'NVIDIA DLSS Quality',avg:153,low:115,col:'#4fd1ff'},
+fsr:{src:'fsr.jpg',name:'FSR',full:'AMD FSR Quality',avg:148,low:96,col:'#ff9f6b'}};
+const W=1919,H=1079;
+const ROUNDS=[
+{ask:'native',title:'Which one is native?',hint:'The full scene. Native means no AI, just the game drawing every pixel.',c:[0,0,W,H]},
+{ask:'dlss',title:'Which one is DLSS?',hint:'Zoomed in on the face, hair and glasses.',c:[470,250,320,240]},
+{ask:'fsr',title:'Which one is FSR?',hint:'Zoomed in on the chain and the rope. Thin details are where upscalers struggle.',c:[860,170,320,240]},
+{ask:'native',title:'Which one is native?',hint:'Zoomed in on the trees and mountains in the distance.',c:[1100,380,480,360]}];
+const $=id=>document.getElementById(id);
+let r=0,score=0,order=[],pick=null,locked=false;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cropHTML=(k,c)=>{const [x,y,w,h]=c;return `<div class="crop" style="aspect-ratio:${w}/${h}"><img src="${IMG[k].src}" alt="" style="width:${W/w*100}%;margin-left:${-x/w*100}%;margin-top:${-y/w*100}%"></div>`};
+function show(){
+ const R=ROUNDS[r];pick=null;locked=false;order=shuffle(['native','dlss','fsr']);
+ $('rnd').textContent=`Round ${r+1} of ${ROUNDS.length}`;$('q').textContent=R.title;$('hint').textContent=R.hint;
+ $('score').textContent=`Score: ${score}`;$('msg').textContent='';$('msg').className='msg';
+ $('lock').hidden=false;$('lock').disabled=true;$('next').hidden=true;
+ $('cards').innerHTML=order.map((k,i)=>`<button class="card" data-k="${k}" aria-label="Picture ${'ABC'[i]}">${cropHTML(k,R.c)}<div class="cap"><b>${'ABC'[i]}</b><span class="tag" data-t></span></div></button>`).join('');
+}
+$('cards').addEventListener('click',e=>{
+ const b=e.target.closest('.card');if(!b||locked)return;
+ pick=b.dataset.k;for(const c of $('cards').children)c.classList.toggle('pick',c===b);$('lock').disabled=false;
+});
+$('lock').onclick=()=>{
+ if(!pick)return;locked=true;const R=ROUNDS[r],ok=pick===R.ask;if(ok)score++;
+ for(const c of $('cards').children){const k=c.dataset.k,t=c.querySelector('[data-t]');
+  t.textContent=`${IMG[k].full} · ${IMG[k].avg} FPS`;t.classList.add('on');
+  c.classList.remove('pick');if(k===R.ask)c.classList.add('right');else if(k===pick)c.classList.add('wrong');}
+ $('msg').textContent=ok?'Nice, you got it!':`Not quite. That one was ${IMG[pick].name}.`;$('msg').className='msg '+(ok?'good':'bad');
+ $('score').textContent=`Score: ${score}`;$('lock').hidden=true;$('next').hidden=false;
+ $('next').textContent=r<ROUNDS.length-1?'Next round':'See my score';$('next').focus();
+};
+$('next').onclick=()=>{r++;if(r<ROUNDS.length){show();$('game').scrollIntoView({behavior:'smooth'})}else finish()};
+function finish(){
+ $('game').hidden=true;$('done').hidden=false;
+ $('final').textContent=`You got ${score} out of ${ROUNDS.length}`;
+ $('finalTxt').textContent=score<=2?'Hard to tell, right? If the AI versions look this close to native, the upscaler kept the artists’ work, and Alex gets his extra performance without losing the look.':'Sharp eyes! You could spot the differences, so the AI did change the picture a little. Look closely at the thin details and faces.';
+ $('done').scrollIntoView({behavior:'smooth'});
+}
+function begin(){r=0;score=0;$('done').hidden=true;$('game').hidden=false;show();$('game').scrollIntoView({behavior:'smooth'})}
+$('start').onclick=begin;$('again').onclick=begin;
+
+/* compare slider */
+const keys=Object.keys(IMG),opts=keys.map(k=>`<option value="${k}">${IMG[k].full}</option>`).join('');
+$('selL').innerHTML=opts;$('selR').innerHTML=opts;$('selL').value='native';$('selR').value='dlss';
+const cmp=$('cmp');let z=1,mode='drag';
+function setImgs(){const L=$('selL').value,Rr=$('selR').value;$('imgL').src=IMG[L].src;$('imgR').src=IMG[Rr].src;$('labL').textContent=IMG[L].name;$('labR').textContent=IMG[Rr].name}
+$('selL').onchange=setImgs;$('selR').onchange=setImgs;setImgs();
+$('zooms').innerHTML=[1,2,4].map(n=>`<button data-z="${n}" class="${n===1?'on':''}">${n}x</button>`).join('');
+$('zooms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;z=+b.dataset.z;cmp.style.setProperty('--z',z);for(const x of $('zooms').children)x.classList.toggle('on',x===b)});
+let down=false,sx=0,moved=false;
+const setPos=e=>{const b=cmp.getBoundingClientRect();const p=Math.min(100,Math.max(0,(e.clientX-b.left)/b.width*100));cmp.style.setProperty('--pos',p+'%')};
+cmp.addEventListener('pointerdown',e=>{down=true;moved=false;sx=e.clientX;cmp.setPointerCapture(e.pointerId)});
+cmp.addEventListener('pointermove',e=>{if(!down)return;if(Math.abs(e.clientX-sx)>4)moved=true;if(moved)setPos(e)});
+cmp.addEventListener('pointerup',e=>{down=false;if(!moved){const b=cmp.getBoundingClientRect();cmp.style.setProperty('--ox',((e.clientX-b.left)/b.width*100)+'%');cmp.style.setProperty('--oy',((e.clientY-b.top)/b.height*100)+'%')}});
+cmp.addEventListener('keydown',e=>{});
+
+/* fps bars */
+const max=Math.max(...keys.map(k=>IMG[k].avg));
+$('fps').innerHTML=keys.map(k=>`<div class="frow"><b>${IMG[k].name}</b><div class="track"><div class="fbar" style="width:${IMG[k].avg/max*100}%;background:${IMG[k].col}">${IMG[k].avg} FPS avg</div><div class="fbar lo" style="width:${IMG[k].low/max*100}%">${IMG[k].low} FPS 1% low</div></div></div>`).join('');
+
+/* class tally */
+const T=[['right','Guessed right'],['wrong','Guessed wrong']];let tally={right:0,wrong:0};
+try{tally=JSON.parse(localStorage.getItem('spotai-tally'))||tally}catch(e){}
+function drawT(){$('tally').innerHTML=T.map(([k,l])=>`<div class="tcard"><button data-k="${k}" data-d="-1" aria-label="Remove one from ${l}">−</button><b>${tally[k]}</b><button data-k="${k}" data-d="1" aria-label="Add one to ${l}">+</button><span>${l}</span></div>`).join('');try{localStorage.setItem('spotai-tally',JSON.stringify(tally))}catch(e){}}
+$('tally').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tally[b.dataset.k]=Math.max(0,tally[b.dataset.k]+ +b.dataset.d);drawT()});
+$('reset').onclick=()=>{tally={right:0,wrong:0};drawT()};drawT();
+}
+</script>
+</body>
+</html>
